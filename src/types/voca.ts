@@ -143,6 +143,7 @@ export interface CapabilityRuntimeState {
 
 export interface AppSettings {
   spokenFeedbackEnabled: boolean;
+  autoListenOnLaunch: boolean;
   aiProcessingMode: 'local_rules' | 'gemini_api_optional';
   geminiApiKey: string;
   geminiProxyUrl: string;

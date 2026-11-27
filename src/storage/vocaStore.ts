@@ -25,6 +25,7 @@ export interface VocaSnapshot {
 
 export const DEFAULT_SETTINGS: AppSettings = {
   spokenFeedbackEnabled: true,
+  autoListenOnLaunch: true,
   aiProcessingMode: 'local_rules',
   geminiApiKey: '',
   geminiProxyUrl: '',

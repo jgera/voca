@@ -4,7 +4,7 @@ import {
   ExpoSpeechRecognitionModule,
   useSpeechRecognitionEvent,
 } from 'expo-speech-recognition';
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ScrollView,
   StyleSheet,
@@ -19,9 +19,10 @@ import { COLORS } from '../theme/colors';
 
 interface Props {
   onRunVoiceText: (text: string) => Promise<DispatchOutcome>;
+  autoStartNonce?: number;
 }
 
-export const VoiceLabScreen: React.FC<Props> = ({ onRunVoiceText }) => {
+export const VoiceLabScreen: React.FC<Props> = ({ onRunVoiceText, autoStartNonce = 0 }) => {
   const [commandInput, setCommandInput] = useState(
     'Hey Google, log two chapatis and dal for breakfast using Voca.'
   );
@@ -30,6 +31,7 @@ export const VoiceLabScreen: React.FC<Props> = ({ onRunVoiceText }) => {
   const [speechError, setSpeechError] = useState<string | null>(null);
   const [lastOutcome, setLastOutcome] = useState<DispatchOutcome | null>(null);
   const [copiedBanner, setCopiedBanner] = useState<string | null>(null);
+  const lastHandledNonceRef = useRef(0);
 
   useSpeechRecognitionEvent('start', () => {
     setRecognizing(true);
@@ -56,6 +58,36 @@ export const VoiceLabScreen: React.FC<Props> = ({ onRunVoiceText }) => {
     }
   });
 
+  const startListening = useCallback(async () => {
+    try {
+      const perm = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
+      if (!perm.granted) {
+        setSpeechError('Microphone or speech recognition permission denied.');
+        return;
+      }
+      setRecognizedText('');
+      Speech.stop();
+      ExpoSpeechRecognitionModule.start({
+        lang: 'en-IN',
+        interimResults: true,
+        maxAlternatives: 1,
+        continuous: false,
+      });
+    } catch (err) {
+      setSpeechError(err instanceof Error ? err.message : 'Speech recognition unavailable on this runtime.');
+    }
+  }, []);
+
+  useEffect(() => {
+    if (autoStartNonce > 0 && autoStartNonce !== lastHandledNonceRef.current && !recognizing) {
+      lastHandledNonceRef.current = autoStartNonce;
+      const timer = setTimeout(() => {
+        startListening().catch(() => {});
+      }, 250);
+      return () => clearTimeout(timer);
+    }
+  }, [autoStartNonce, recognizing, startListening]);
+
   const handleToggleMic = async () => {
     if (recognizing) {
       try {
@@ -66,22 +98,7 @@ export const VoiceLabScreen: React.FC<Props> = ({ onRunVoiceText }) => {
       return;
     }
 
-    try {
-      const perm = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
-      if (!perm.granted) {
-        setSpeechError('Microphone or speech recognition permission denied.');
-        return;
-      }
-      setRecognizedText('');
-      ExpoSpeechRecognitionModule.start({
-        lang: 'en-IN',
-        interimResults: true,
-        maxAlternatives: 1,
-        continuous: false,
-      });
-    } catch (err) {
-      setSpeechError(err instanceof Error ? err.message : 'Speech recognition unavailable on this runtime.');
-    }
+    await startListening();
   };
 
   const handleExecuteInput = async () => {

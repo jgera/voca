@@ -32,6 +32,7 @@ const TABS: Array<{ key: TabKey; label: string; icon: keyof typeof Ionicons.glyp
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<TabKey>('dashboard');
+  const [autoStartNonce, setAutoStartNonce] = useState(0);
   const [ready, setReady] = useState(false);
   const [, setVersionTick] = useState(0);
   const [lastNativeIntent, setLastNativeIntent] = useState<NativeIntentPayload | null>(null);
@@ -82,6 +83,13 @@ export default function App() {
       const initialUrl = await Linking.getInitialURL();
       if (initialUrl) {
         await dispatcher.dispatchDeepLinkUrl(initialUrl, 'cold_start');
+      }
+
+      // If launched normally (no deep link overriding the screen) and Auto-Listen is enabled,
+      // open Voice Lab and start listening immediately for hands-free "Hey Google, open Voca" flow.
+      if (!initialUrl && buffered.length === 0 && store.getSnapshot().settings.autoListenOnLaunch) {
+        setActiveTab('voice_lab');
+        setAutoStartNonce((n) => n + 1);
       }
 
       linkSub = Linking.addEventListener('url', (event) => {
@@ -158,6 +166,7 @@ export default function App() {
             )}
             {activeTab === 'voice_lab' && (
               <VoiceLabScreen
+                autoStartNonce={autoStartNonce}
                 onRunVoiceText={(text) => dispatcher.dispatchVoiceText(text, 'in_app_voice')}
               />
             )}

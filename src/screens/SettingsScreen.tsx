@@ -68,6 +68,20 @@ export const SettingsScreen: React.FC<Props> = ({
         <Text style={styles.cardTitle}>Voice & Safety Controls</Text>
         <View style={styles.switchRow}>
           <View style={{ flex: 1 }}>
+            <Text style={styles.label}>Auto-Listen on Launch</Text>
+            <Text style={styles.sub}>
+              Open Voice Lab and start the microphone automatically on app launch (ideal for
+              &quot;Hey Google, open Voca&quot;).
+            </Text>
+          </View>
+          <Switch
+            value={settings.autoListenOnLaunch}
+            onValueChange={(v) => onUpdateSettings({ autoListenOnLaunch: v })}
+          />
+        </View>
+
+        <View style={styles.switchRow}>
+          <View style={{ flex: 1 }}>
             <Text style={styles.label}>Spoken Feedback (TTS)</Text>
             <Text style={styles.sub}>Speak execution confirmations via Android TTS.</Text>
           </View>
