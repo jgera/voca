@@ -63,6 +63,8 @@ function replaceSpokenNumbers(input: string): string {
   }
   // Context-safe Hindi "do" (2) when followed by a noun/unit
   text = text.replace(/\bdo\s+(?=(?:chapati|chapatis|roti|rotis|idli|idlis|dosa|paratha|egg|eggs|cup|cups|bowl|bowls|glass|glasses|banana|apple))/gi, '2 ');
+  // Common English STT homophone: "log to chapatis" / "to eggs" -> "2 ..." when followed by plural food/unit
+  text = text.replace(/\b(?:to|too)\s+(?=(?:chapatis|rotis|phulkas|idlis|dosas|parathas|eggs|apples|bananas|bowls|cups|plates|glasses)\b)/gi, '2 ');
   text = text.replace(/\b(?:a|an)\s+(?=(?:cup|bowl|plate|glass|chapati|roti|idli|dosa|paratha|note|reminder|meeting))/gi, '1 ');
   return text;
 }

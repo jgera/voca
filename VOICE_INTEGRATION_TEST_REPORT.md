@@ -2,7 +2,7 @@
 
 **Product:** Voca — Personal AI Manager (`com.concergious.voca`)  
 **Version:** 2.1  
-**Target Device:** Physical Android 13 device (pending manual install & execution by user)  
+**Target Device:** Physical Android device (on-device UI, deep link, and Voice Lab STT verified via exported logs at `2026-11-27T16:00:46Z`; live Gemini `"Hey Google"` tests pending)  
 **Report Date:** 2026-11-27
 
 ---

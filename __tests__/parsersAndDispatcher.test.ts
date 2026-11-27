@@ -45,10 +45,14 @@ describe('Intent parsing, Voice NLU, and CommandDispatcher', () => {
     ]);
   });
 
-  it('handles Hinglish, INR expenses, multi-action commands, and unsupported actions honestly', () => {
+  it('handles Hinglish, STT homophones, INR expenses, multi-action commands, and unsupported actions honestly', () => {
     const hinglish = parseVoiceCommand('Nashte mein do chapati aur ek bowl dal log karo');
     expect(hinglish[0].functionName).toBe('logFood');
     expect(hinglish[0].params.mealType).toBe('breakfast');
+
+    const sttHomophone = parseVoiceCommand('log to chapatis for breakfast');
+    expect(sttHomophone[0].functionName).toBe('logFood');
+    expect(sttHomophone[0].params.items).toEqual([{ foodName: 'chapatis', quantity: 2, unit: undefined }]);
 
     const expense = parseVoiceCommand('Log 250 rupees for groceries in Voca');
     expect(expense[0].functionName).toBe('logExpense');
