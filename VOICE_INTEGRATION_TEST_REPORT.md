@@ -35,7 +35,7 @@ This report strictly separates:
 
 | Capability | Direct Intent (Code/Unit Test) | App Actions (`shortcuts.xml`) | Gemini (Physical Android 13) | In-App Voice Fallback |
 |---|---|---|---|---|
-| **Open app** | Implemented & Unit-Tested (`openApp`) | Configured (`OPEN_APP_FEATURE`) | **Pending Physical Device** | N/A |
+| **Open app** | Implemented & Unit-Tested (`openApp`) | Configured (`OPEN_APP_FEATURE`) | **Passed on Device** (`"Hey Google, open Voca"` launched Voca) | N/A |
 | **Log food** | Implemented & Unit-Tested (`logFood`) | Configured (`RECORD_FOOD_OBSERVATION`) | **Failed / Unsupported on Device** — Gemini replied: *"I don't have the ability to connect to Voca or log meals directly in external health and nutrition apps."* | Implemented & Verified on Device |
 | **Retrieve food** | Implemented & Unit-Tested (`getDailyNutrition`, `getFoodHistory`) | Configured (`GET_FOOD_OBSERVATION`) | **Pending Physical Device** | Implemented & Unit-Tested |
 | **Create note** | Implemented & Unit-Tested (`createNote`) | Investigate (`CREATE_ITEM_LIST`) | **Pending Physical Device** | Implemented & Unit-Tested |
@@ -67,7 +67,9 @@ This report strictly separates:
 
 ## 4. Recommended Production Architecture Conclusion (Confirmed on Physical Device)
 
-1. **Direct Gemini-to-Custom-App Invocation Failed on Physical Device:** When asked *"log two chapatis and dal for breakfast using Voca"*, Gemini explicitly responded: *"I don't have the ability to connect to Voca or log meals directly in external health and nutrition apps. You'll need to open the Voca app on your device to record your breakfast manually."*
-2. **Most Reliable Production Architecture on Android 13:** Use **In-App Voice Fallback** (`"Hey Google, open Voca"` → immediate microphone capture inside Voca + local/cloud AI function calling + TTS confirmation). All 7 domain modules, SQLite persistence, `voca://` deep links, and Android `SpeechRecognizer` passed on the physical device.
+1. **Direct Gemini-to-Custom-App Invocation:**
+   - `"Hey Google, open Voca"` **Passed** on the physical device (Gemini reliably launches `com.concergious.voca`).
+   - Direct action invocation (*"log two chapatis and dal for breakfast using Voca"*) **Failed / Unsupported** — Gemini replied: *"I don't have the ability to connect to Voca or log meals directly in external health and nutrition apps. You'll need to open the Voca app on your device to record your breakfast manually."*
+2. **Most Reliable Production Architecture on Android 13:** Use **Two-Step Handoff** (`"Hey Google, open Voca"` → immediate microphone capture inside Voca + local/cloud AI function calling + TTS confirmation). All 7 domain modules, SQLite persistence, `voca://` deep links, and Android `SpeechRecognizer` passed on the physical device.
 3. **App Actions (`shortcuts.xml`):** Requires Google Play Console app registration + internal track + App Actions review, and still does not guarantee Gemini third-party tool execution on Android 13.
 4. **Android 16+ Evolution:** Add an `@RequiresApi(36)` `androidx.appfunctions` module alongside `FunctionRegistry` once targeting Android 16+ devices and Connected Apps Platform preview.
