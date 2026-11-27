@@ -1,25 +1,56 @@
 {
   "expo": {
     "name": "Voca",
-    "slug": "Voca",
+    "slug": "voca",
     "version": "1.0.0",
+    "description": "Personal AI Manager",
+    "scheme": "voca",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.concergious.voca"
     },
     "android": {
+      "package": "com.concergious.voca",
+      "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#0D1117",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-sqlite",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Allow Voca to access the microphone for in-app voice fallback commands.",
+          "speechRecognitionPermission": "Allow Voca to use Android speech recognition for in-app voice commands.",
+          "androidSpeechServicePackages": [
+            "com.google.android.googlequicksearchbox",
+            "com.google.android.tts"
+          ]
+        }
+      ],
+      "./plugins/withVocaAndroidIntegration.js",
+      "expo-font"
+    ],
+    "extra": {
+      "vocaVersion": "2.1",
+      "targetAndroid": "Android 13 (API 33)",
+      "eas": {
+        "projectId": ""
+      }
     }
   }
 }

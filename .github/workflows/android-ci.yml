@@ -1,0 +1,157 @@
+name: Voca Android CI & APK Build
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+    inputs:
+      eas_profile:
+        description: 'EAS Build Profile (preview generates internal APK)'
+        required: false
+        default: 'preview'
+        type: choice
+        options:
+          - preview
+          - development
+
+jobs:
+  validate:
+    name: TypeScript, Lint, Tests & Expo Prebuild Check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript typecheck & ESLint
+        run: npm run typecheck && npm run lint
+
+      - name: Run unit tests
+        run: npm test -- --ci
+
+      - name: Validate Expo public config
+        run: npx expo config --type public --json > /tmp/expo-public-config.json
+
+      - name: Verify Android package ID and scheme
+        run: |
+          node -e "
+            const cfg = require('/tmp/expo-public-config.json');
+            if (cfg.android?.package !== 'com.concergious.voca') {
+              throw new Error('Unexpected Android package: ' + cfg.android?.package);
+            }
+            if (cfg.scheme !== 'voca') {
+              throw new Error('Unexpected URI scheme: ' + cfg.scheme);
+            }
+            console.log('Verified package:', cfg.android.package, 'scheme:', cfg.scheme);
+          "
+
+      - name: Generate native Android project via Expo Prebuild
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Verify generated shortcuts.xml and AndroidManifest.xml
+        run: |
+          test -f android/app/src/main/res/xml/shortcuts.xml
+          grep -q "actions.intent.RECORD_FOOD_OBSERVATION" android/app/src/main/res/xml/shortcuts.xml
+          grep -q "actions.intent.GET_FOOD_OBSERVATION" android/app/src/main/res/xml/shortcuts.xml
+          grep -q "android.app.shortcuts" android/app/src/main/AndroidManifest.xml
+          grep -q "com.concergious.voca" android/app/build.gradle
+
+      - name: Upload generated Android native inspection files
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: voca-generated-android-config
+          path: |
+            android/app/src/main/AndroidManifest.xml
+            android/app/src/main/res/xml/shortcuts.xml
+            android/app/build.gradle
+
+  build-android-apk:
+    name: Build Installable Android APK (EAS or CI Gradle Fallback)
+    needs: validate
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Path A: EAS Build when EXPO_TOKEN is configured
+      - name: Setup EAS CLI
+        if: ${{ secrets.EXPO_TOKEN != '' }}
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Trigger EAS Android APK Build
+        if: ${{ secrets.EXPO_TOKEN != '' }}
+        id: eas_build
+        run: |
+          PROFILE="${{ github.event.inputs.eas_profile || 'preview' }}"
+          eas build --platform android --profile "$PROFILE" --non-interactive --json > eas-build-output.json
+          cat eas-build-output.json
+          BUILD_URL=$(node -e "const d = require('./eas-build-output.json'); const item = Array.isArray(d) ? d[0] : d; console.log(item?.artifacts?.buildUrl || item?.buildDetailsPageUrl || '');")
+          echo "build_url=$BUILD_URL" >> "$GITHUB_OUTPUT"
+
+      - name: Publish EAS APK Build Summary
+        if: ${{ secrets.EXPO_TOKEN != '' }}
+        run: |
+          echo "### Voca Android APK Build Result (EAS)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Package: \`com.concergious.voca\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Profile: \`${{ github.event.inputs.eas_profile || 'preview' }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Build / APK Link: ${{ steps.eas_build.outputs.build_url || 'Check EAS dashboard for logs' }}" >> "$GITHUB_STEP_SUMMARY"
+
+      # Path B: CI Gradle Release APK when EXPO_TOKEN is not yet configured
+      - name: Setup Java 17 for CI APK Fallback
+        if: ${{ secrets.EXPO_TOKEN == '' }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Prebuild Android project
+        if: ${{ secrets.EXPO_TOKEN == '' }}
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Build Standalone Release APK via Gradle
+        if: ${{ secrets.EXPO_TOKEN == '' }}
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Upload Voca Android APK Artifact
+        if: ${{ secrets.EXPO_TOKEN == '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: voca-android-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+
+      - name: Publish CI APK Summary
+        if: ${{ secrets.EXPO_TOKEN == '' }}
+        run: |
+          echo "### Voca Android APK Built via CI Gradle Fallback" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Package: \`com.concergious.voca\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Artifact: \`voca-android-apk\` (\`app-release.apk\`)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Note: Add \`EXPO_TOKEN\` to repository secrets and set \`expo.extra.eas.projectId\` in \`app.json\` to build via EAS Build instead." >> "$GITHUB_STEP_SUMMARY"
