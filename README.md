@@ -5,6 +5,10 @@
 **Target Platform:** Android 13 (API 33+)  
 **Stack:** Expo SDK 58 · React Native 0.88 · TypeScript · Kotlin Expo Module · Expo Config Plugin · SQLite
 
+### Direct 1-Tap Android APK Download
+- **Latest APK:** https://github.com/jgera/voca/releases/download/latest-apk/voca-android-latest.apk
+- **Releases Page:** https://github.com/jgera/voca/releases/tag/latest-apk
+
 ---
 
 ## 1. Purpose

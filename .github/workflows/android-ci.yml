@@ -82,6 +82,8 @@ jobs:
     needs: validate
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
 
@@ -150,10 +152,26 @@ jobs:
           name: voca-android-apk
           path: android/app/build/outputs/apk/release/app-release.apk
 
+      - name: Publish Direct APK to GitHub Release (latest-apk)
+        if: env.EXPO_TOKEN == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk voca-android-latest.apk
+          if gh release view latest-apk >/dev/null 2>&1; then
+            gh release upload latest-apk voca-android-latest.apk --clobber
+          else
+            gh release create latest-apk voca-android-latest.apk \
+              --title "Voca Android MVP (Latest APK)" \
+              --notes "Direct 1-tap installable APK for Android 13 (com.concergious.voca). Auto-updated on main." \
+              --prerelease
+          fi
+
       - name: Publish CI APK Summary
         if: env.EXPO_TOKEN == ''
         run: |
           echo "### Voca Android APK Built via CI Gradle Fallback" >> "$GITHUB_STEP_SUMMARY"
           echo "- Package: \`com.concergious.voca\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Direct 1-tap APK: https://github.com/${{ github.repository }}/releases/download/latest-apk/voca-android-latest.apk" >> "$GITHUB_STEP_SUMMARY"
           echo "- Artifact: \`voca-android-apk\` (\`app-release.apk\`)" >> "$GITHUB_STEP_SUMMARY"
           echo "- Note: Add \`EXPO_TOKEN\` to repository secrets and set \`expo.extra.eas.projectId\` in \`app.json\` to build via EAS Build instead." >> "$GITHUB_STEP_SUMMARY"
